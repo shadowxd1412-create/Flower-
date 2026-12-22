@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Happy Birthday ✨</title>
+<title>Happy Birthday</title>
 
 <style>
 * {
@@ -13,11 +12,11 @@
   box-sizing: border-box;
 }
 
-html, body {
-  width: 100%;
-  height: 100%;
+body {
+  background: #030303;
+  color: white;
+  height: 100vh;
   overflow: hidden;
-  background: #020006;
   font-family: Georgia, serif;
 }
 
@@ -28,374 +27,230 @@ canvas {
   height: 100%;
 }
 
-.message {
+.scene {
   position: fixed;
-  z-index: 5;
-  top: 9%;
-  width: 100%;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   text-align: center;
-  padding: 0 10px;
+  padding: 25px;
   pointer-events: none;
-  animation: reveal 2.5s ease forwards;
+}
+
+.content {
+  width: 100%;
+  max-width: 600px;
+  opacity: 0;
+  transform: translateY(18px) scale(.96);
+  transition: opacity 1.4s ease, transform 1.4s ease;
+}
+
+.content.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.small {
+  font-family: Arial, sans-serif;
+  letter-spacing: 7px;
+  font-size: 11px;
+  color: #d9b76c;
+  margin-bottom: 22px;
 }
 
 h1 {
-  font-size: clamp(30px, 8vw, 65px);
-  letter-spacing: 4px;
-  color: #ffd4e6;
-  text-shadow:
-    0 0 10px #ff4b94,
-    0 0 25px #ff1676,
-    0 0 55px #ff0066;
-  animation: glow 3s infinite alternate;
-}
-
-.subtitle {
-  margin-top: 15px;
-  font-size: 13px;
-  letter-spacing: 4px;
-  color: #ffe0ed;
-  opacity: 0;
-  animation: reveal 2s ease 2s forwards;
-}
-
-.bottom {
-  position: fixed;
-  z-index: 5;
-  bottom: 9%;
-  width: 100%;
-  text-align: center;
-  color: #ffd4e6;
-  font-size: 16px;
+  font-size: clamp(36px, 9vw, 70px);
+  line-height: 1.15;
+  font-weight: normal;
   letter-spacing: 3px;
-  text-shadow: 0 0 15px #ff3388;
-  animation: float 3s infinite ease-in-out;
+  color: #f5e6c5;
+  text-shadow:
+    0 0 12px rgba(255,215,140,.4),
+    0 0 35px rgba(218,165,80,.25);
 }
 
-@keyframes glow {
-  from { filter: brightness(.8); }
-  to { filter: brightness(1.5); }
+.name {
+  font-size: clamp(38px, 10vw, 76px);
+  color: #d9b76c;
+  letter-spacing: 2px;
+  text-shadow: 0 0 25px rgba(255,190,80,.35);
 }
 
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(25px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.line {
+  height: 1px;
+  width: 75px;
+  background: linear-gradient(90deg, transparent, #d9b76c, transparent);
+  margin: 25px auto;
 }
 
-@keyframes float {
-  50% { transform: translateY(-12px); }
+.wish {
+  font-family: Arial, sans-serif;
+  color: #d0c9bd;
+  font-size: 15px;
+  line-height: 1.9;
+  letter-spacing: .5px;
 }
+
+.signature {
+  margin-top: 25px;
+  font-size: 12px;
+  letter-spacing: 4px;
+  color: #d9b76c;
+}
+
 </style>
 </head>
 
 <body>
 
-<canvas id="scene"></canvas>
+<canvas id="fireworks"></canvas>
 
-<div class="message">
-  <h1>HAPPY BIRTHDAY</h1>
-  <div class="subtitle">A SPECIAL DAY FOR SOMEONE SPECIAL ✨</div>
+<div class="scene">
+  <div class="content" id="intro">
+    <div class="small">A SPECIAL CELEBRATION</div>
+    <h1>HAPPY<br>BIRTHDAY</h1>
+  </div>
+
+  <div class="content" id="person">
+    <div class="small">TODAY IS ALL ABOUT YOU</div>
+    <div class="name">YOUR NAME</div>
+    <div class="line"></div>
+    <div class="wish">
+      May your life be filled with beautiful moments,
+      endless happiness and dreams that come true.
+    </div>
+    <div class="signature">MAKE EVERY MOMENT COUNT</div>
+  </div>
 </div>
 
-<div class="bottom">WISHING YOU ENDLESS HAPPINESS ♡</div>
-
 <script>
-const canvas = document.getElementById("scene");
+const canvas = document.getElementById("fireworks");
 const ctx = canvas.getContext("2d");
 
-let W, H, DPR;
+let w, h, dpr;
+let particles = [];
+let rockets = [];
+let lastLaunch = 0;
+let start = performance.now();
 
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth;
-  H = innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  w = window.innerWidth;
+  h = window.innerHeight;
 
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-addEventListener("resize", resize);
+window.addEventListener("resize", resize);
 resize();
 
-const TAU = Math.PI * 2;
+const colors = [
+  "#ffd98a",
+  "#e8b85c",
+  "#ffffff",
+  "#d99a48",
+  "#b8c8e8"
+];
 
-let time = 0;
-let mouseX = 0;
-let mouseY = 0;
+function launch() {
+  if (rockets.length >= 3) return;
 
-addEventListener("pointermove", e => {
-  mouseX = (e.clientX / W - .5) * 2;
-  mouseY = (e.clientY / H - .5) * 2;
-});
-
-const particles = [];
-const stars = [];
-
-function random(a, b) {
-  return a + Math.random() * (b-a);
+  rockets.push({
+    x: w * (.2 + Math.random() * .6),
+    y: h + 10,
+    target: h * (.18 + Math.random() * .35),
+    speed: 5 + Math.random() * 2,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  });
 }
 
-// Create 3D lily flower particles
+function burst(x, y, color) {
+  const count = 48;
 
-function createFlower() {
-  const petals = 6;
-
-  for(let p = 0; p < petals; p++) {
-
-    const angle = p * TAU / petals;
-
-    for(let i = 0; i < 1900; i++) {
-
-      const u = Math.random();
-      const v = random(-1, 1);
-
-      const length = 145;
-      const width = 48;
-
-      const r = u * length;
-      const w = Math.sin(Math.PI * Math.pow(u, .8)) * width;
-
-      const side = v * w;
-
-      const curve = Math.sin(u * Math.PI) * 18;
-
-      const x = r * Math.cos(angle)
-              - side * Math.sin(angle);
-
-      const y = -r * Math.sin(angle)
-              - side * Math.cos(angle);
-
-      const z = curve * (1 - v*v)
-              + Math.sin(u * 9) * 8;
-
-      const pink = Math.random();
-
-      particles.push({
-        x, y, z,
-        size: random(.7, 2),
-        color: pink > .65
-          ? "#ffb4d0"
-          : pink > .3
-          ? "#ff4d91"
-          : "#d90055",
-        phase: random(0, TAU)
-      });
-    }
-  }
-
-  // Flower centre
-  for(let i = 0; i < 1200; i++) {
-    const a = random(0, TAU);
-    const r = Math.sqrt(Math.random()) * 28;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.PI * 2 * i / count;
+    const speed = 1.3 + Math.random() * 3;
 
     particles.push({
-      x: Math.cos(a)*r,
-      y: Math.sin(a)*r,
-      z: random(-8, 8),
-      size: random(1, 2.5),
-      color: "#ffdf77",
-      phase: random(0, TAU)
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 65 + Math.random() * 25,
+      maxLife: 90,
+      color,
+      size: 1 + Math.random() * 1.5
     });
   }
+}
 
-  // Stamens
-  for(let s = 0; s < 6; s++) {
-    const a = s * TAU / 6;
+function animate(now) {
+  ctx.clearRect(0, 0, w, h);
 
-    for(let i = 0; i < 180; i++) {
-      const u = Math.random();
+  if (now - lastLaunch > 650) {
+    launch();
+    lastLaunch = now;
+  }
 
-      particles.push({
-        x: Math.cos(a)*u*75,
-        y: Math.sin(a)*u*75,
-        z: u*65,
-        size: random(1, 2),
-        color: "#ffe18a",
-        phase: random(0, TAU)
-      });
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.y -= r.speed;
+
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 2, 0, Math.PI * 2);
+    ctx.fillStyle = r.color;
+    ctx.fill();
+
+    if (r.y <= r.target) {
+      burst(r.x, r.y, r.color);
+      rockets.splice(i, 1);
     }
   }
-}
 
-createFlower();
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
 
-// Background stars
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += .018;
+    p.vx *= .992;
+    p.vy *= .992;
+    p.life--;
 
-for(let i = 0; i < 220; i++) {
-  stars.push({
-    x: Math.random(),
-    y: Math.random(),
-    size: random(.5, 2),
-    phase: random(0, TAU)
-  });
-}
+    const alpha = Math.max(0, p.life / p.maxLife);
 
-// Floating decorative particles
-
-const floating = [];
-
-for(let i = 0; i < 100; i++) {
-  floating.push({
-    x: random(0, 1),
-    y: random(0, 1),
-    speed: random(.0005, .002),
-    size: random(1, 3),
-    phase: random(0, TAU)
-  });
-}
-
-function project(x,y,z, angle, tilt) {
-
-  const cy = Math.cos(angle);
-  const sy = Math.sin(angle);
-
-  let rx = x*cy - z*sy;
-  let rz = x*sy + z*cy;
-
-  const cx = Math.cos(tilt);
-  const sx = Math.sin(tilt);
-
-  let ry = y*cx - rz*sx;
-  rz = y*sx + rz*cx;
-
-  const perspective = 550 / (550 + rz);
-
-  return {
-    x: rx * perspective,
-    y: ry * perspective,
-    scale: perspective
-  };
-}
-
-function draw() {
-
-  requestAnimationFrame(draw);
-
-  time += .012;
-
-  ctx.clearRect(0,0,W,H);
-
-  // Background
-
-  const bg = ctx.createRadialGradient(
-    W/2,H/2,20,
-    W/2,H/2,Math.max(W,H)*.8
-  );
-
-  bg.addColorStop(0,"#170617");
-  bg.addColorStop(.5,"#08030d");
-  bg.addColorStop(1,"#010104");
-
-  ctx.fillStyle = bg;
-  ctx.fillRect(0,0,W,H);
-
-  // Stars
-
-  for(const s of stars) {
-    const opacity = .3 + .7*Math.sin(time*2+s.phase)**2;
-
-    ctx.fillStyle = `rgba(255,210,235,${opacity})`;
-
-    ctx.beginPath();
-    ctx.arc(s.x*W,s.y*H,s.size,0,TAU);
-    ctx.fill();
-  }
-
-  // Flower position and movement
-
-  const angle = time*.35 + mouseX*.35;
-  const tilt = Math.sin(time*.6)*.12 + mouseY*.12;
-
-  const centerX = W/2;
-  const centerY = H*.53;
-
-  const scale = Math.min(W/420, H/750) * .95;
-
-  // Flower particles
-
-  const sorted = particles
-    .map(p => {
-      const wobble = Math.sin(time*1.5+p.phase)*2;
-
-      const q = project(
-        p.x+wobble,
-        p.y+wobble,
-        p.z,
-        angle,
-        tilt
-      );
-
-      return {...q, p};
-    })
-    .sort((a,b) => b.scale-a.scale);
-
-  for(const item of sorted) {
-
-    const p = item.p;
-
-    const x = centerX + item.x*scale;
-    const y = centerY + item.y*scale;
-
-    const pulse = .8 + .2*Math.sin(time*2+p.phase);
-
-    ctx.globalAlpha = pulse;
-
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = p.color;
-    ctx.shadowBlur = 7;
-    ctx.shadowColor = p.color;
-
     ctx.beginPath();
-
-    ctx.arc(
-      x,
-      y,
-      Math.max(.5,p.size*item.scale*scale*.7),
-      0,
-      TAU
-    );
-
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
+
+    if (p.life <= 0) particles.splice(i, 1);
   }
 
   ctx.globalAlpha = 1;
-  ctx.shadowBlur = 0;
 
-  // Falling glowing particles
-
-  for(const f of floating) {
-
-    f.y += f.speed;
-
-    if(f.y > 1) {
-      f.y = -.02;
-      f.x = Math.random();
-    }
-
-    const x = f.x*W + Math.sin(time+f.phase)*15;
-    const y = f.y*H;
-
-    ctx.fillStyle = "rgba(255,130,190,.8)";
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = "#ff3388";
-
-    ctx.beginPath();
-    ctx.arc(x,y,f.size,0,TAU);
-    ctx.fill();
-  }
-
-  ctx.shadowBlur = 0;
+  requestAnimationFrame(animate);
 }
 
-draw();
+requestAnimationFrame(animate);
+
+// Text sequence
+setTimeout(() => {
+  document.getElementById("intro").classList.add("show");
+}, 3200);
+
+setTimeout(() => {
+  document.getElementById("intro").classList.remove("show");
+}, 7000);
+
+setTimeout(() => {
+  document.getElementById("person").classList.add("show");
+}, 8200);
 
 </script>
+
 </body>
 </html>
